@@ -42,7 +42,7 @@ def acciones_legales(estado, jugador):
             acciones.append((destino, "anzuelo"))
             if not barco["red_usada"]:
                 acciones.append((destino, "red"))
-    return acciones
+    return variantes.agregar_acciones(estado, jugador, acciones)  # variante A: agrega la carnada
 
 
 def resultados(estado, accion):
@@ -54,8 +54,8 @@ def resultados(estado, accion):
     if metodo is None:
         base["ultimo"] = {"dado": None, "capturados": 0}
         salidas = [(Fraction(1), base)]
-    elif metodo == "anzuelo":
-        salidas = _pesca_anzuelo(base, jugador, destino)
+    elif metodo == "anzuelo" or metodo == "carnada":  # variante A: la carnada es un anzuelo con ventaja
+        salidas = _pesca_anzuelo(base, jugador, destino, metodo == "carnada")
     else:
         salidas = _pesca_red(base, jugador, destino)
 
@@ -65,11 +65,14 @@ def resultados(estado, accion):
     return variantes.aplicar_variante(salidas, estado, accion, jugador)
 
 
-def _pesca_anzuelo(e, jugador, zona):
+def _pesca_anzuelo(e, jugador, zona, con_carnada=False):
     """d6: captura 1 pez si el resultado alcanza el número de la zona."""
     umbral = ZONAS[zona]["anzuelo"]
     if rival_en_zona(e, jugador, zona):
         umbral += 1  # estorbo. En mar abierto queda en 7: imposible.
+    if con_carnada:  # variante A: se necesita 1 menos y la carnada se gasta
+        umbral -= 1
+        e["barcos"][jugador]["carnada"] = False
     salidas = []
     for dado in range(1, 7):
         capturados = 1 if dado >= umbral else 0
