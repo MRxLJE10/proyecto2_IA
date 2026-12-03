@@ -11,7 +11,8 @@ Solo usa Python 3 (biblioteca estándar).
 | `python jugar_aleatorio.py [semilla]` | Partida contra un PNJ que elige al azar (juego base). |
 | `python experimentos.py` | Experimentos 1 a 4 en el juego base y en las variantes A y B (unos 2 o 3 minutos). |
 | `python experimentos.py base` | Solo un juego (`base`, `A` o `B`). |
-| `python experimentos.py > resultados_experimentos.txt` | Guarda las tablas en un archivo. |
+| `python experimentos.py > resultados.txt` | Guarda las tablas en un archivo. |
+| `python comprobar_arbol.py` | Reproduce los valores del árbol de los dos últimos turnos de la partida de la semilla 52. |
 | `python -m unittest tests/test_reglas.py tests/test_variantes_minimax.py` | Corre las pruebas. |
 
 ## Organización del código
@@ -22,7 +23,7 @@ La lógica del juego, la IA y la interfaz están separadas:
 |---|---|
 | Lógica del juego | `juego/estado.py`, `juego/reglas.py`, `juego/variantes.py` |
 | IA | `ia/minimax.py`, `ia/politicas.py` |
-| Interfaz y experimentos | `main.py`, `jugar_aleatorio.py`, `experimentos.py` |
+| Interfaz y experimentos | `main.py`, `jugar_aleatorio.py`, `experimentos.py`, `comprobar_arbol.py` |
 | Dados con semilla | `azar.py` |
 
 ## Contrato entre las reglas y la IA

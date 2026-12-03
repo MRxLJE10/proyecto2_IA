@@ -7,14 +7,14 @@ Para guardar las tablas: python experimentos.py > resultados.txt
 """
 import sys
 
-from juego.estado import estado_inicial, PERSONA, PNJ
+from juego.estado import estado_inicial, PERSONA, PNJ, PUERTO
 from juego import reglas, variantes
 from ia import minimax
 from ia.politicas import politica_azar, politica_voraz, politica_minimax
 from azar import crear_generador, elegir_resultado
 
 NOMBRES_JUEGO = {"base": "Juego base", "A": "Variante A (carnada)", "B": "Variante B (mal tiempo)"}
-ZONAS_MAPA = ["puerto", "manglar", "bahia", "arrecife", "mar_abierto"]
+ZONAS_MAPA = ["manglar", "bahia", "arrecife", "mar_abierto"]
 
 
 def texto_accion(accion):
@@ -45,6 +45,7 @@ def jugar_partida(politica_persona, politica_pnj, rng, jugadas_pnj=None):
 def experimento_1():
     """Valor del estado inicial y valor de cada primera acción de la persona."""
     estado = variantes.preparar_estado(estado_inicial())
+    minimax.olvidar()
     mejor, valores, nodos, tiempo = minimax.decidir(estado)
     valor_inicial = None
     print("Primera acción de la persona        valor (desde el PNJ)")
@@ -107,36 +108,40 @@ def experimento_4(partidas=1000, semilla=4):
         for _ in range(partidas):
             jugar_partida(politica_persona, politica_minimax, rng, jugadas)
 
-        # Cuántas veces el PNJ termina su jugada en cada zona.
-        visitas = {}
-        for zona in ZONAS_MAPA:
-            visitas[zona] = 0
-        for turno, (destino, metodo) in jugadas:
-            visitas[destino] += 1
+        # Cuántas veces el PNJ termina su jugada en cada zona (puerto aparte).
+        visitas = {z: 0 for z in ZONAS_MAPA}
+        en_puerto = 0
+        for _, (destino, _) in jugadas:
+            if destino == PUERTO:
+                en_puerto += 1
+            else:
+                visitas[destino] += 1
 
         print(f"Contra persona {nombre_persona}, {partidas} partidas ({len(jugadas)} jugadas del PNJ):")
         print("  Visitas del PNJ por zona: " + ", ".join(f"{z}={visitas[z]}" for z in ZONAS_MAPA))
+        print(f"  Se queda en el puerto (sin pescar): {en_puerto}")
         peligrosas = visitas["arrecife"] + visitas["mar_abierto"]
         print(f"  Arrecife + Mar abierto: {peligrosas} ({100 * peligrosas / len(jugadas):.1f}% de sus jugadas)")
 
         if variantes.VARIANTE == "A":
-            # Carnada: en qué zona y en qué turno de la partida (2, 4 o 6) la usa el PNJ.
+            # Carnada: en qué zona y en qué jugada del PNJ (1, 2 o 3) la usa.
             usos = 0
             por_zona = {}
-            por_turno = {2: 0, 4: 0, 6: 0}
+            por_jugada = {1: 0, 2: 0, 3: 0}
             for turno, (destino, metodo) in jugadas:
                 if metodo == "carnada":
                     usos += 1
                     por_zona[destino] = por_zona.get(destino, 0) + 1
-                    por_turno[turno + 1] += 1
-            print(f"  Partidas en que el PNJ usa la carnada: {usos} de {partidas}")
+                    por_jugada[turno // 2 + 1] += 1
+            print(f"  Jugadas del PNJ con carnada: {usos} de {len(jugadas)}")
             print("  Por zona: " + ", ".join(f"{z}={n}" for z, n in por_zona.items()))
-            print("  Por turno: " + ", ".join(f"turno {t}={n}" for t, n in por_turno.items()))
+            print("  Por jugada del PNJ: " + ", ".join(f"jugada {j}={n}" for j, n in por_jugada.items()))
 
 
 def correr_juego(juego):
     """Corre los experimentos 1 a 4 en un juego."""
     variantes.elegir_variante(juego)
+    minimax.olvidar()
     print("=" * 70)
     print(NOMBRES_JUEGO[juego])
     print("=" * 70)
